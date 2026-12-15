@@ -1,12 +1,12 @@
 {
-  "retrieved_at": "2026-12-08T03:14:30.278628+00:00",
-  "catalog_entries": 579,
-  "pdfs_linked": 575,
-  "pdfs_parsed": 575,
+  "retrieved_at": "2026-12-15T11:03:03.761746+00:00",
+  "catalog_entries": 582,
+  "pdfs_linked": 578,
+  "pdfs_parsed": 578,
   "pdf_download_or_parse_errors": {},
-  "cannabinoid_panels_verified": 575,
-  "terp_panels_verified_from_pdf": 555,
-  "terp_panels_full_or_reconciled": 559,
+  "cannabinoid_panels_verified": 578,
+  "terp_panels_verified_from_pdf": 558,
+  "terp_panels_full_or_reconciled": 562,
   "terp_panels_partial": 20,
   "audit_flags": [
     {

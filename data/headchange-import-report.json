@@ -1,11 +1,11 @@
 {
-  "retrieved_at": "2026-12-08T03:14:29.017643+00:00",
-  "discovered": 579,
-  "imported": 579,
-  "with_original_pdf": 575,
-  "with_measured_terpenes": 559,
-  "reconciled_profiles": 555,
+  "retrieved_at": "2026-12-15T11:03:02.633237+00:00",
+  "discovered": 582,
+  "imported": 582,
+  "with_original_pdf": 578,
+  "with_measured_terpenes": 562,
+  "reconciled_profiles": 558,
   "missing_or_partial": 24,
   "errors": [],
-  "elapsed_seconds": 299.49
+  "elapsed_seconds": 289.93
 }
