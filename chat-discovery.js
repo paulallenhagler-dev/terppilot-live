@@ -25,7 +25,7 @@
     const el=document.createElement('div');el.className='tp-msg tp-'+role;el.innerHTML=html;
     chatLog.appendChild(el);
     while(chatLog.children.length>24)chatLog.removeChild(chatLog.firstElementChild);
-    chatLog.scrollTop=chatLog.scrollHeight;
+    chatLog.scrollTop=role==='bot'?chatLog.scrollTop+el.getBoundingClientRect().top-chatLog.getBoundingClientRect().top-4:chatLog.scrollHeight;
   }
   function chatBlend(target,source){
     for(const [key,value] of Object.entries(source))target[key]=(target[key]||0)+Number(value);
@@ -60,6 +60,8 @@
   function chatRun(raw){
     const q=raw.trim().slice(0,500);if(!q)return;
     chatAdd('user',esc(q));
+    const batchReply=document.getElementById('batchLab')?.respond?.(q);
+    if(batchReply){chatAdd('bot',batchReply);return}
     if(/^(clear|reset|start over|new search)\b/i.test(q)){chatReset();return}
     if(/what changed|why (?:this|that|these) (?:result|match)/i.test(q)&&state.chat){
       const first=byId.get(state.chat.lastIds?.[0]),prior=state.chatPrevious;
@@ -122,7 +124,8 @@
     state.chat.lastCount=totalCount;state.chat.lastIds=found.slice(0,4).map(p=>p.id);
     if(/\bgas|gassy|diesel|fuel\b/i.test(q))notes.push('Gas/fuel notes cannot be established from the terpene panel alone.');
     const conditions=[brand!=='all'?brand:null,category!=='all'?category:null,Object.keys(target).length?'terpene fingerprint':null,minTerps!==null?'≥'+num(minTerps)+'% terpenes':null,maxMyrcene!==null?'reported myrcene ≤'+num(maxMyrcene)+'%':null].filter(Boolean);
-    let reply='<strong>'+totalCount+' matching historical batch'+(totalCount===1?'':'es')+'.</strong>';
+    let reply=found.length?explainResults(found,!!currentTargets())+'<br>':'';
+    reply+='<strong>'+totalCount+' matching historical batch'+(totalCount===1?'':'es')+'.</strong>';
     reply+='<span class="tp-msg-small">'+esc(conditions.join(' · '))+'</span>';
     if(notes.length)reply+='<span class="tp-msg-small">'+esc(notes.join(' '))+'</span>';
     if(!found.length)reply+='<span class="tp-msg-small">No batch meets all these conditions. Try broadening a format or chemical threshold.</span>';
