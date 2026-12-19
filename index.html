@@ -329,7 +329,14 @@ html{scroll-padding-top:74px}
 @media(prefers-reduced-motion:reduce){.tp-launch-card{transition:none}.tp-launch-card:hover{transform:none}}
 
 </style>
-</head>
+<style>
+.tp-intro{margin:16px 0;padding:16px 19px;background:#172820;border:1px solid #345743;border-radius:5px 18px 18px;color:#e2eee7;font:15px/1.6 var(--sans);overflow-wrap:anywhere}
+.tp-intro b{color:#bcf475}
+.tp-intro .tp-speaker{display:block;font:600 11px var(--mono);letter-spacing:.12em;color:#9edfbb;margin-bottom:8px}
+.tp-intro:empty{display:none}
+.tp-intro details{font-size:14px}
+.tp-intro summary{cursor:pointer;color:#bcf475}
+</style></head>
 <body>
 <div class="page-bg"></div>
 <div class="topbar"><div class="shell top-inner">
@@ -346,7 +353,7 @@ html{scroll-padding-top:74px}
 
   <!-- Terp Pilot UX launch pad v2 -->
 <style>
-#batchLab{margin:18px 0 26px;background:linear-gradient(115deg,#18271e,#101915 70%);border:1px solid #39533e;border-radius:20px;padding:clamp(14px,3vw,30px);color:#edf5ee;font:15px/1.5 system-ui}
+ #batchLab{scroll-margin-top:100px;margin:18px 0 26px;background:linear-gradient(115deg,#18271e,#101915 70%);border:1px solid #39533e;border-radius:20px;padding:clamp(14px,3vw,30px);color:#edf5ee;font:15px/1.5 system-ui}
 #batchLab *{box-sizing:border-box}
 #batchLab h2{font:650 clamp(24px,4vw,36px)/1.16 system-ui;letter-spacing:-.04em;margin:7px 0}
 #batchLab p{color:#b2c4ba;margin:5px 0 12px;font-size:14px}
@@ -371,7 +378,7 @@ html{scroll-padding-top:74px}
 <div class="label">Batch finder · Preview</div>
 <h2>Find a similar batch</h2>
 <p>Start with something you know. See what carries over and what changes.</p>
-<label>Search by name, brand or batch code<input type="search" id="blquery" placeholder="Try WiFi #3 or a batch number"></label>
+<label>Search by name, brand or batch code<input type="search" id="blquery" placeholder="What’s most like WiFi #3?"></label>
 <div class="grid">
 <label>Starting batch<select id="blbase"></select></label>
 <label>Compare within<select id="blscope"><option>Same category</option><option>All categories</option><option>Local carts</option><option>Same product</option></select></label>
@@ -485,6 +492,7 @@ html{scroll-padding-top:74px}
   <div class="stats"><div class="stat"><strong id="statRecords">1270</strong><span>Historical product profiles</span></div><div class="stat"><strong>3 <small>brands</small></strong><span>Vivid + Robust + Head Change</span></div><div class="stat"><strong id="statFull">1233</strong><span>Detailed terpene profiles</span></div><div class="stat"><strong id="statCanna">1266</strong><span>Verified cannabinoid panels</span></div></div>
     <div class="head-row"><div><div class="eyebrow">02 / THE DATABASE</div><h2 class="section-title">Explore the catalog</h2><div class="section-sub">Browse historical profiles, with available original lab reports and source pages linked.</div></div></div>
   <div class="search-area"><div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.9" cy="10.9" r="6.9"/><path d="m16 16 5 5"/></svg><input type="search" id="query" placeholder="Search product, brand, batch, terpene…" aria-label="Search products" autocomplete="off"></div><select id="brandFilter" class="select" aria-label="Filter brand"><option value="all">All brands</option><option>Vivid</option><option>Robust</option><option>Head Change</option></select><select id="categoryFilter" class="select" aria-label="Filter product category"><option value="all">All formats</option><option>Flower</option><option>Concentrate</option><option>Vape</option><option>Infused Flower</option><option>Pre-roll</option></select><select id="sortOrder" class="select" aria-label="Sort products"><option value="name">Name A–Z</option><option value="terps">Highest terpenes</option><option value="date">Most recent COA</option><option value="thc">Highest THC</option></select></div>
+  <div class="tp-intro" id="pilotSummary" aria-live="polite"></div>
   <div class="filter-meta"><span id="resultsMeta">Loading records…</span><span class="hint">Tap a product to inspect its fingerprint &amp; find matches ↗</span></div>
   <noscript><div class="notice" style="margin-bottom:20px">The interactive catalog requires JavaScript. Open this website in a normal Chrome, Edge, Firefox or Safari browser rather than an in-app HTML preview.</div></noscript><div class="grid" id="productsGrid"></div><div id="emptyExplore" class="empty hidden"><h3>No matching batches</h3><p>Try another product name, brand or filter.</p><button class="btn" id="resetFilters">Reset filters</button></div><button class="load-more hidden" id="loadMore">Show more batches ↓</button>
   <div class="notice" style="margin:40px 0 55px"><strong style="color:#d3eed1">The distinction:</strong> TerpPilot shows source-linked cannabinoids and terpenes when extracted. Similarity is currently a mathematical comparison of terpene profiles, <em>not</em> a prediction of effects, quality, safety, or availability. These records are historical batches, not live dispensary inventory.</div>
@@ -912,8 +920,33 @@ for(const row of window.HEADCHANGE_RECORDS || []){
       state.sort==='thc'?(b.thc??-1)-(a.thc??-1):a.name.localeCompare(b.name));
     return active?r.slice(0,20):r;
   }
+  function explainResults(hits,active){
+    if(!hits.length)return 'I couldn’t find a batch that fits all those filters. Try removing one filter or shortening the name.';
+    const p=hits[0], next=hits[1],who='<b>'+esc(p.brand+' · '+p.name)+'</b>';
+    if(!active){
+      const sort=({terps:'highest reported terpene total first',thc:'highest reported THC first',date:'newest date first',name:'in alphabetical order'})[state.sort]||'in catalog order';
+      const top=tops(p)[0];
+      return 'I found '+hits.length+' batch'+(hits.length===1?'':'es')+' '+sort+'. '+who+' comes first.'+(top?' Its largest listed terpene is '+esc(top[0])+' at '+num(top[1],2)+'%.':'')+' Pick a batch to see its closest chemical matches.';
+    }
+    const target=currentTargets(),drivers=tops(p).filter(([k])=>target[k]>0).sort(([k,x],[l,y])=>y*target[l]-x*target[k]);
+    const score=profileScore(p),other=next&&profileScore(next);
+    let lead=who+' scored <b>'+score+'%</b> against the profile you chose.';
+    if(score<50)lead+=' Even this top result has limited overlap.';
+    if(drivers.length)lead+=' The biggest '+(drivers.length===1?'contributor is ':'contributors are ')+drivers.slice(0,2).map(([k,v])=>esc(k)+' ('+num(v,2)+'%)').join(' and ')+'.';
+    if(next)lead+=' '+esc(next.name)+(other===score?' ties at that rounded score.':' follows at '+other+'%.');
+    return lead;
+  }
+  function explainNeighbor(p,rec){
+    if(!rec.length)return '';
+    const {p:b,s}=rec[0],keys=shared(p,b);
+    const both=keys.length?' Both have '+keys.map(esc).join(', ')+' among their four leading terpenes.':' They have different leading terpenes.';
+    const total=p.total>0&&b.total>0?' Your starting batch lists '+num(p.total,2)+'% total terpenes, compared with '+num(b.total,2)+'% for this match.':'';
+    return '<div class="tp-intro"><span class="tp-speaker">TERP PILOT</span>I found <b>'+esc(b.brand+' · '+b.name)+'</b> at the top with a <b>'+Math.round(s)+'%</b> match.'+both+total+'</div>';
+  }
   function renderExplore(){
     const hits=sortedFiltered(PRODUCTS),active=!!currentTargets();
+    const summary=document.getElementById('pilotSummary');
+    summary.innerHTML=(active||state.query.trim()||state.brand!=='all'||state.category!=='all'||state.discovery==='chat'||state.sort!=='name')?'<span class="tp-speaker">TERP PILOT</span>'+explainResults(hits,active):'';
     document.querySelector('#productsGrid').innerHTML=hits.slice(0,state.visible).map(productCard).join('');
     document.querySelector('#resultsMeta').innerHTML='<strong>'+hits.length+'</strong> '+(active?'top chemical matches':'lab profiles')+' <span style="color:#758f77">/ '+PRODUCTS.length+' indexed historical batches</span>';
     document.querySelector('#emptyExplore').classList.toggle('hidden',hits.length!==0);
@@ -954,7 +987,7 @@ for(const row of window.HEADCHANGE_RECORDS || []){
 
   function recommendations(p){if(p.coverage!=='full'||Object.keys(p.terps).length<3)return [];let r=PRODUCTS.filter(x=>x.id!==p.id&&(state.matchSame?x.category===p.category:true)&&x.coverage==='full'&&Object.keys(x.terps).length>=3).map(x=>({p:x,s:score(p,x)}));r.sort((a,b)=>b.s-a.s);return r.slice(0,12)}
   function matchCard(a,ref){let p=a.p,common=shared(ref,p),trust=p.coverage==='full'&&ref.coverage==='full';return `<article class="match-card"><div class="score">${Math.round(a.s)}<small>/ 100 MATCH</small></div><div><h4>${esc(label(p))}</h4><p>${esc(p.brand)} · ${esc(p.category)} · ${num(p.total)}% terps</p><div class="match-key">${common.length?'SHARED: '+common.map(esc).join(', '):'Different leading terpenes'}${trust?'':' · LIMITED PANEL'}</div></div><button class="next-arrow" data-open="${p.id}" type="button" aria-label="View ${esc(p.name)}">↗</button><button class="match-compare" data-compare="${p.id}" type="button">COMPARE THESE TWO →</button></article>`}
-  function renderMatches(){let p=byId.get(state.selected);if(!p){p=PRODUCTS.find(x=>x.brand==='Vivid'&&x.name.toLowerCase().includes('alien mintz')&&x.coverage==='full')||PRODUCTS[0];state.selected=p.id}let rec=recommendations(p);$('#matchesBody').innerHTML=`${profileHeader(p)}${takePanel(p)}${profileOverview(p)}${cannabinoidSection(p)}${batchIntelligence(p)}<div class="match-head"><div><div class="eyebrow">MATCH ENGINE / V1</div><h3>Nearest chemical neighbors</h3><p class="section-sub">Ranked by terpene composition and overall concentration.</p></div><label class="switch"><input type="checkbox" id="sameFormat" ${state.matchSame?'checked':''}><span>Match same product format</span></label></div><div class="match-list">${rec.length?rec.map(x=>matchCard(x,p)).join(''):'<div class="chem-notice">No reliable terpene match score is available for this partial panel. Missing measurements are unknown, not zero. Open the source COA for what is available.</div>'}</div><div class="notice" style="margin-top:22px">Similarity score = 85% terpene-vector overlap (cosine similarity) + 15% similarity in reported total terpene concentration. It is a descriptive mathematical score, <strong>not</strong> a validated prediction of how products feel. When matching a full panel, partial panels are excluded. Analytes unlisted in a complete detected-only panel are entered as zero in the comparison vector, not claimed to be measured zero.</div>`}
+  function renderMatches(){let p=byId.get(state.selected);if(!p){p=PRODUCTS.find(x=>x.brand==='Vivid'&&x.name.toLowerCase().includes('alien mintz')&&x.coverage==='full')||PRODUCTS[0];state.selected=p.id}let rec=recommendations(p);$('#matchesBody').innerHTML=`${profileHeader(p)}${takePanel(p)}${profileOverview(p)}${cannabinoidSection(p)}${batchIntelligence(p)}<div class="match-head"><div><div class="eyebrow">MATCH ENGINE / V1</div><h3>Nearest chemical neighbors</h3><p class="section-sub">Ranked by terpene composition and overall concentration.</p></div><label class="switch"><input type="checkbox" id="sameFormat" ${state.matchSame?'checked':''}><span>Match same product format</span></label></div>${explainNeighbor(p,rec)}<div class="match-list">${rec.length?rec.map(x=>matchCard(x,p)).join(''):'<div class="chem-notice">No reliable terpene match score is available for this partial panel. Missing measurements are unknown, not zero. Open the source COA for what is available.</div>'}</div><div class="notice" style="margin-top:22px">Similarity score = 85% terpene-vector overlap (cosine similarity) + 15% similarity in reported total terpene concentration. It is a descriptive mathematical score, <strong>not</strong> a validated prediction of how products feel. When matching a full panel, partial panels are excluded. Analytes unlisted in a complete detected-only panel are entered as zero in the comparison vector, not claimed to be measured zero.</div>`}
   function renderCompare(){let a=byId.get(state.selected),b=byId.get(state.compare);if(!a||!b||a.coverage!=='full'||b.coverage!=='full'){setView('matches');return}let sc=score(a,b),topNames=[...new Set([...tops(a).slice(0,7).map(([k])=>k),...tops(b).slice(0,7).map(([k])=>k)])].slice(0,12),max=Math.max(.05,...topNames.map(k=>Math.max(a.terps[k]||0,b.terps[k]||0)));let full=a.coverage==='full'&&b.coverage==='full';$('#compareBody').innerHTML=`<div class="eyebrow">COMPARE / BATCH TO BATCH</div><h2 class="section-title" style="font-size:39px;margin-top:11px">Side by side. Analyte by analyte.</h2><div class="compare-hero"><div class="compare-tile"><div class="c-label">REFERENCE / 01</div><h3>${esc(a.name)}</h3><p>${esc(a.brand)} · ${esc(a.category)}<br>BATCH ${esc(a.batch)}<br>${num(a.total,3)}% TOTAL TERPENES</p></div><div class="between"><span>↔</span><small>VS</small></div><div class="compare-tile"><div class="c-label">MATCH / 02</div><h3>${esc(b.name)}</h3><p>${esc(b.brand)} · ${esc(b.category)}<br>BATCH ${esc(b.batch)}<br>${num(b.total,3)}% TOTAL TERPENES</p></div></div><div class="compare-result"><div class="result-score"><div class="eyebrow">CHEMICAL PROFILE SIMILARITY</div><div class="score-large">${Math.round(sc)}<span style="font-size:20px;letter-spacing:0">/100</span></div><h3>${esc(shared(a,b).length?shared(a,b).join(' · '):'Different leading compounds')}</h3><p>${full?'Comparison uses two complete, reconciled analyte panels.':'At least one product has an incomplete analyte list. Interpret this score cautiously; missing analytes are not confirmed to be absent.'}</p></div><div class="surface"><div class="surface-label">Terpene concentrations (%) <div style="float:right;font:10px var(--mono);color:#b3d7b5">■ Reference &nbsp; <span style="color:#97c9db">■ Match</span></div></div>${topNames.map(n=>`<div class="dual-row"><div class="terp-name" title="${esc(n)}">${esc(n)}</div><div class="dual-col"><div class="bar-track"><div class="bar-fill" style="width:${((a.terps[n]||0)/max*100).toFixed(2)}%"></div></div><div class="terp-value">${num(a.terps[n]||0,2)}</div></div><div class="dual-col"><div class="bar-track"><div class="bar-fill alt" style="width:${((b.terps[n]||0)/max*100).toFixed(2)}%"></div></div><div class="terp-value">${num(b.terps[n]||0,2)}</div></div></div>`).join('')}</div></div>${compareCannabinoids(a,b)}<div class="surface slim"><div class="surface-label">Trace both measurements</div><div style="display:flex;flex-wrap:wrap;gap:15px">${sourceLink(a)}${sourceLink(b)}</div><div class="callout ${full?'':'warn'}">Measured similarity does not establish comparable effects, manufacturing quality, or current availability. Missing analytes on partial panels cannot be distinguished from unreported measurements.</div></div><div style="margin-top:24px"><button class="btn btn-primary" data-open="${b.id}">Make this my new reference →</button></div>`}
   function renderSaved(){let p=PRODUCTS.filter(x=>state.saved.has(x.id));$('#savedGrid').innerHTML=p.map(productCard).join('');$('#emptySaved').classList.toggle('hidden',p.length!==0)}
   function refresh(){if(state.view==='explore')renderExplore();else if(state.view==='matches')renderMatches();else if(state.view==='compare')renderCompare();else if(state.view==='saved')renderSaved()}
@@ -987,7 +1020,7 @@ for(const row of window.HEADCHANGE_RECORDS || []){
     const el=document.createElement('div');el.className='tp-msg tp-'+role;el.innerHTML=html;
     chatLog.appendChild(el);
     while(chatLog.children.length>24)chatLog.removeChild(chatLog.firstElementChild);
-    chatLog.scrollTop=chatLog.scrollHeight;
+    chatLog.scrollTop=role==='bot'?chatLog.scrollTop+el.getBoundingClientRect().top-chatLog.getBoundingClientRect().top-4:chatLog.scrollHeight;
   }
   function chatBlend(target,source){
     for(const [key,value] of Object.entries(source))target[key]=(target[key]||0)+Number(value);
@@ -1022,6 +1055,8 @@ for(const row of window.HEADCHANGE_RECORDS || []){
   function chatRun(raw){
     const q=raw.trim().slice(0,500);if(!q)return;
     chatAdd('user',esc(q));
+    const batchReply=document.getElementById('batchLab')?.respond?.(q);
+    if(batchReply){chatAdd('bot',batchReply);return}
     if(/^(clear|reset|start over|new search)\b/i.test(q)){chatReset();return}
     if(/what changed|why (?:this|that|these) (?:result|match)/i.test(q)&&state.chat){
       const first=byId.get(state.chat.lastIds?.[0]),prior=state.chatPrevious;
@@ -1084,7 +1119,8 @@ for(const row of window.HEADCHANGE_RECORDS || []){
     state.chat.lastCount=totalCount;state.chat.lastIds=found.slice(0,4).map(p=>p.id);
     if(/\bgas|gassy|diesel|fuel\b/i.test(q))notes.push('Gas/fuel notes cannot be established from the terpene panel alone.');
     const conditions=[brand!=='all'?brand:null,category!=='all'?category:null,Object.keys(target).length?'terpene fingerprint':null,minTerps!==null?'≥'+num(minTerps)+'% terpenes':null,maxMyrcene!==null?'reported myrcene ≤'+num(maxMyrcene)+'%':null].filter(Boolean);
-    let reply='<strong>'+totalCount+' matching historical batch'+(totalCount===1?'':'es')+'.</strong>';
+    let reply=found.length?explainResults(found,!!currentTargets())+'<br>':'';
+    reply+='<strong>'+totalCount+' matching historical batch'+(totalCount===1?'':'es')+'.</strong>';
     reply+='<span class="tp-msg-small">'+esc(conditions.join(' · '))+'</span>';
     if(notes.length)reply+='<span class="tp-msg-small">'+esc(notes.join(' '))+'</span>';
     if(!found.length)reply+='<span class="tp-msg-small">No batch meets all these conditions. Try broadening a format or chemical threshold.</span>';
@@ -1177,10 +1213,32 @@ function compare(a,b,amount){
 const el=id=>document.getElementById('bl'+id),base=el('base'),scope=el('scope'),mode=el('mode'),result=el('result');
 const pct=v=>typeof v==='number'?+v.toFixed(4)+'%':'—';
 const brief=p=>p.entries.slice(0,3).map(([k,v])=>esc(k)+' '+pct(v)).join(' · ');
+function tellStory(a,matches){
+ if(!matches.length)return '<div class="tp-intro">I didn’t find another profile with shared readings in this group. Try All categories.</div>';
+ const [{b,score,balance,common},second]=matches;
+ const amount=mode.selectedIndex===1,round=x=>Math.round(100*x),name=p=>esc(p.name+(p!==a&&p.name===a.name?' · '+p.batch:''));
+ const k=common[0][0],pctShare=p=>(100*p.share[k]).toFixed(1)+'%';
+ let story='I compared <b>'+name(a)+'</b> with '+matches.length+(scope.selectedIndex===3?' other batch'+(matches.length===1?'':'es'):' other product'+(matches.length===1?'':'s'))+'. <b>'+name(b)+'</b> '+(second&&round(score)===round(second.score)?'shares the top rounded score':'came out on top')+' at <b>'+round(score)+'%</b>. ';
+ if(score<.5)story+='That’s a loose match. ';
+ if(amount)story+='Their proportions overlap by '+round(balance)+'%, and I also factored in the listed totals. ';
+ story+=esc(k)+' contributes the most to the overlap. It makes up '+pctShare(a)+' of the listed terpenes in '+name(a)+' and '+pctShare(b)+' in '+name(b)+'.';
+ const diff=common.map(([n])=>n).sort((x,y)=>Math.abs(a.terps[y]-b.terps[y])-Math.abs(a.terps[x]-b.terps[x]))[0];
+ if(Math.abs(a.terps[diff]-b.terps[diff])>.005)story+=' The biggest gap among shared terpenes is '+esc(diff)+' — '+pct(a.terps[diff])+' in '+name(a)+' versus '+pct(b.terps[diff])+' in '+name(b)+'.';
+ if(second){
+  const keys=[...new Set([...common,...second.common].map(([key])=>key))];
+  const delta=n=>Math.min(a.share[n],b.share[n]||0)-Math.min(a.share[n],second.b.share[n]||0);
+  const swing=keys.sort((x,y)=>delta(y)-delta(x))[0];
+  story+='<details><summary>How close is the runner-up?</summary>'+name(second.b)+' scores '+round(second.score)+'%. ';
+  if(delta(swing)>.0005)story+=esc(swing)+' contributes '+(delta(swing)*100).toFixed(1)+' more percentage points of overlap for '+name(b)+'.';
+  else story+='Their listed sums are '+pct(b.sum)+' and '+pct(second.b.sum)+', respectively.';
+  story+='</details>';
+ }
+ return '<div class="tp-intro"><span class="tp-speaker">TERP PILOT</span>'+story+'</div>';
+}
 function card(a,{b,common,score,changes,balance}){
  const [key,d]=changes[0],list=[...new Set([...a.entries,...b.entries].map(x=>x[0]))];
  const link=/^https:\/\//.test(b.source)?'<a target="_blank" rel="noopener" href="'+esc(b.source)+'">View source</a>':'';
- return `<article class="card"><span class="points">${Math.round(score*100)}/100</span><div class="label">${esc(b.brand)} · ${esc(b.category)}</div><h3>${esc(b.name)}</h3><small>${esc(b.batch)} · ${b.date||''} ${link}</small>
+ return `<article class="card"><span class="points">${Math.round(score*100)}%</span><div class="label">${esc(b.brand)} · ${esc(b.category)}</div><h3>${esc(b.name)}</h3><small>${esc(b.batch)} · ${b.date||''} ${link}</small>
  <div class="rail"><i style="width:${100*score}%"></i></div>
  <strong>Most shared</strong> · ${common.slice(0,3).map(([k])=>esc(k)).join(' · ')}
  <p>${Math.abs(d)<.05?'Shared terpene proportions are nearly identical.':'Biggest shift among shared terpenes — '+esc(key)+' is '+Math.abs(d).toFixed(1)+' percentage points '+(d>0?'higher':'lower')+' as a share of this panel.'}</p>
@@ -1189,21 +1247,32 @@ function card(a,{b,common,score,changes,balance}){
 }
 function render(){
  const a=rows.find(p=>String(p.id)===base.value);
- if(!a){result.textContent='No matching starting batch. Try a shorter name.';return}
+ if(!a){result.textContent='I couldn’t find that starting batch. Try a shorter strain name or just the batch code.';return}
  const scopeId=scope.selectedIndex,seen=new Set(),group=p=>p.brand+'|'+p.name+'|'+p.category;
  const matches=rows.filter(p=>p!==a&&[p.category===a.category,true,p.brand==='Local',group(p)===group(a)][scopeId]&&(scopeId===3||group(p)!==group(a))).map(b=>compare(a,b,mode.selectedIndex===1)).filter(m=>m.score>0).sort((x,y)=>y.score-x.score).filter(({b})=>{
  if(scopeId===3)return true;
  if(seen.has(group(b)))return false;
  seen.add(group(b));return true});
- result.innerHTML=`<p>${esc(a.title)}<br>${brief(a)} · Listed sum ${pct(a.sum)}</p><div class="label">${matches.length?'Top '+Math.min(5,matches.length)+' of '+matches.length+(scopeId===3?' other batches':' distinct products'):'No other comparable profiles. Try a wider category.'}</div>`+matches.slice(0,5).map(m=>card(a,m)).join('');
+ result.innerHTML=tellStory(a,matches)+`<p>${esc(a.title)}<br>${brief(a)} · Listed sum ${pct(a.sum)}</p><div class="label">${matches.length?'Top '+Math.min(5,matches.length)+' of '+matches.length+(scopeId===3?' other batches':' distinct products'):'No other comparable profiles. Try a wider category.'}</div>`+matches.slice(0,5).map(m=>card(a,m)).join('');
 }
 function search(){
- const words=el('query').value.toLowerCase().trim().split(/\s+/);
+ const normalize=s=>s.toLowerCase().replace(/[^a-z0-9αβ]+/g,' ').trim();
+ const words=normalize(el('query').value).replace(/^(?:what s|what is|show me|find me|find|show|i like|i love) +/,'').replace(/^(?:the )?(?:closest matches? (?:to|for)|similar to|most like|like|something like|matches for|similar products to) +/,'').split(/\s+/);
 
- const options=rows.filter(p=>words.every(w=>p.title.toLowerCase().includes(w)));
+ const options=rows.filter(p=>words.every(w=>normalize(p.title).includes(w)));
  base.innerHTML=options.map(p=>'<option value="'+p.id+'">'+esc(p.title)+'</option>').join('');
  render();
 }
+document.getElementById('batchLab').respond=q=>{
+ const clean=t=>t.toLowerCase().replace(/[^a-z0-9]/g,'');
+ const phrase=q.replace(/^(?:(?:what(?:’s|'s| is)|show me|find me|find|show|i love|i like)\s+)?(?:the )?(?:closest matches? (?:to|for) |similar to |most like |like |something like |matches for |similar products to )?/i,'');
+ const a=rows.slice(0,samples.length).find(p=>[p.name,p.brand+p.name].some(n=>clean(n)===clean(phrase)));
+ if(!a)return '';
+ el('query').value=a.name;search();base.value=String(a.id);
+ if(scope.selectedIndex===3)scope.selectedIndex=0;
+ render();
+ return result.querySelector('.tp-intro').innerHTML+'<div class="tp-chat-hit">'+Array.from(result.querySelectorAll('.card')).slice(0,3).map((card,i)=>'<div>'+(i+1)+'. '+esc(card.querySelector('h3').textContent)+' · '+esc(card.querySelector('.points').textContent)+'</div>').join('')+'<a href="#batchLab">See the full comparison ↑</a></div>';
+};
 el('query').oninput=search;
 base.onchange=scope.onchange=mode.onchange=render;
 search();
